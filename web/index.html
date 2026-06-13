@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Poker Princes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0f172a; color: #f8fafc; font-family: 'Inter', sans-serif; min-height: 100vh; direction: ltr; }
+    #app { max-width: 480px; margin: 0 auto; padding: 24px 20px 60px; min-height: 100vh; }
+    h1 { font-family: 'Playfair Display', serif; color: #fde68a; font-size: 32px; text-align: center; margin-bottom: 4px; }
+    .subtitle { color: #cbd5e1; text-align: center; font-size: 16px; margin-bottom: 20px; }
+    .card { background: #1e293b; border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+    .label { display: block; color: #94a3b8; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; margin: 12px 0 6px; }
+    .input { width: 100%; background: #334155; border: none; border-radius: 10px; padding: 14px 16px; color: #f8fafc; font-size: 16px; outline: none; appearance: none; margin-bottom: 8px; font-family: 'Inter', sans-serif; color-scheme: dark; }
+    .btn { display: block; width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; color: white; cursor: pointer; margin-top: 12px; text-align: center; text-decoration: none; letter-spacing: 0.5px; font-family: 'Inter', sans-serif; }
+    .btn-green { background: #16a34a; } .btn-blue { background: #2563eb; } .btn-purple { background: #7c3aed; }
+    .btn-orange { background: #d97706; } .btn-red { background: #dc2626; } .btn-gray { background: #475569; }
+    .btn-amber { background: #b45309; }
+    .btn-outline { background: transparent; border: 2px solid #475569; }
+    .active-btn { border: 3px solid #fde68a !important; }
+    .btn-row { display: flex; gap: 10px; margin-top: 8px; }
+    .btn-row .btn { margin-top: 0; }
+    .option-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+    .opt-btn { flex: 1; min-width: 60px; padding: 12px 8px; border: none; border-radius: 10px; background: #334155; color: #f8fafc; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; }
+    .opt-btn.active { background: #fde68a; color: #0f172a; }
+    .host-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+    .host-btn { padding: 8px 14px; border: none; border-radius: 10px; background: #334155; color: #f8fafc; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; }
+    .host-btn.active { background: #fde68a; color: #0f172a; }
+    .banner { background: #16a34a; border-radius: 10px; padding: 12px 16px; text-align: center; font-weight: 600; margin-bottom: 12px; cursor: pointer; color: white; }
+    .center-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 80vh; text-align: center; }
+    .logo { font-size: 64px; margin-bottom: 12px; }
+    .hint { color: #64748b; font-size: 13px; margin-top: 12px; }
+    .info-text { color: #cbd5e1; font-size: 15px; margin-bottom: 4px; }
+    .member-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #334155; font-size: 15px; }
+    .tally { color: #94a3b8; text-align: center; margin-top: 12px; font-size: 13px; }
+    .confirmed-badge { color: #86efac; text-align: center; font-size: 18px; font-weight: 700; margin-top: 12px; }
+    .creator-note { color: #fde68a; text-align: center; margin-top: 12px; font-size: 14px; }
+    .snack-row { display: flex; align-items: center; background: #334155; border-radius: 12px; padding: 14px; margin-bottom: 8px; cursor: pointer; gap: 12px; }
+    .snack-mine { border: 2px solid #fde68a; } .snack-full { opacity: 0.5; cursor: default; }
+    .snack-icon { font-size: 28px; } .snack-info { flex: 1; display: flex; flex-direction: column; }
+    .snack-label { font-size: 15px; font-weight: 600; } .snack-claimants { color: #86efac; font-size: 12px; margin-top: 2px; }
+    .snack-status { font-size: 20px; color: #fde68a; }
+    .other-input-wrap { background: #334155; border-radius: 12px; padding: 10px; margin-bottom: 8px; margin-top: -4px; }
+    .empty-text { color: #64748b; text-align: center; font-size: 16px; padding: 40px 0; }
+    .history-status { color: #fde68a; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+    .history-date { color: #f8fafc; font-size: 16px; font-weight: 600; }
+    .history-detail { color: #94a3b8; font-size: 13px; margin-top: 4px; }
+    .paybox-link { color: #60a5fa; font-size: 14px; font-weight: 600; display: block; margin-top: 8px; }
+    .stars-row { display: flex; gap: 12px; justify-content: center; margin: 12px 0; }
+    .star-btn { background: none; border: none; font-size: 40px; color: #475569; cursor: pointer; }
+    .star-btn.star-active { color: #fde68a; }
+    .section-label { color: #94a3b8; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin: 16px 0 8px; }
+  </style>
+</head>
+<body>
+  <div id="app"><div class="center-screen"><div class="logo">🃏</div><h1>Poker Princes</h1><p class="subtitle">Loading...</p></div></div>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+    import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, addDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+    const app = initializeApp({
+      apiKey: "AIzaSyBUPV67tgT6Cz-wI4YefTd3okFgiu2SGGY",
+      authDomain: "poker-princes.firebaseapp.com",
+      projectId: "poker-princes",
+      storageBucket: "poker-princes.firebasestorage.app",
+      messagingSenderId: "902052923919",
+      appId: "1:902052923919:web:4007a275531bb8b687f17a"
+    });
+    const db = getFirestore(app);
+
+    const MEMBERS = ['Bentzi', 'Boaz', 'Dani', 'Igal', 'Oren', 'Rami'];
+    const ADMINS = ['Rami', 'Oren'];
+    const SNACK_ITEMS = [
+      { id: 'beer', label: 'Beer', icon: '🍺', max: 2 },
+      { id: 'wine', label: 'Wine', icon: '🍷', max: 2 },
+      { id: 'softdrink', label: 'Soft Drink', icon: '🥤', max: 1 },
+      { id: 'nuts', label: 'Nuts & Seeds', icon: '🥜', max: 1 },
+      { id: 'watermelon', label: 'Watermelon', icon: '🍉', max: 1 },
+      { id: 'pizza', label: 'Pizza', icon: '🍕', max: 1 },
+      { id: 'chocolate', label: 'Chocolate', icon: '🍫', max: 1 },
+      { id: 'other', label: 'Other', icon: '✏️', max: 1 },
+    ];
+
+    const APP_LINKS_CONFIRM = `👆 Please confirm your attendance:\n🤖 Android: Go to Poker Princes app\n🍎 iPhone: https://poker-princes.web.app`;
+    const APP_LINKS_SNACKS = `🍽️ Select what you're bringing:\n🤖 Android: Go to Poker Princes app\n🍎 iPhone: https://poker-princes.web.app`;
+
+    let savedName = localStorage.getItem('userName');
+    let activeGame = null;
+    let allGames = [];
+    let feedbacks = [];
+    let currentScreen = 'schedule';
+    let feedbackRating = 0;
+    let feedbackComment = '';
+    let savedSnackMessage = '';
+    const isAndroid = /android/i.test(navigator.userAgent);
+
+    let state = { selectedTime: '20:00', selectedHost: 'My Place', exchangeRate: 20, blinds: '5/10', rebuy: 50, lastRebuy: '00:30', selectedDate: '' };
+
+    function formatDate(d) {
+      const date = d?.toDate ? d.toDate() : new Date(d);
+      return date.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+    }
+    function sendWhatsApp(msg) {
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      const existing = document.getElementById('wa-float');
+      if (existing) existing.remove();
+
+      if (isIOS) {
+        // On iOS show copy button instead
+        const div = document.createElement('div');
+        div.id = 'wa-float';
+        div.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#1e293b;padding:16px;z-index:9999;border-top:2px solid #25D366;';
+        
+        const label = document.createElement('p');
+        label.style.cssText = 'color:#94a3b8;font-size:12px;margin-bottom:8px;text-align:center';
+        label.textContent = 'TAP TO COPY & SEND IN WHATSAPP';
+        
+        const msgBox = document.createElement('div');
+        msgBox.style.cssText = 'background:#334155;border-radius:10px;padding:12px;margin-bottom:10px;max-height:120px;overflow-y:auto;font-size:13px;color:#f8fafc;white-space:pre-wrap;';
+        msgBox.textContent = msg;
+        
+        const btnRow = document.createElement('div');
+        btnRow.style.cssText = 'display:flex;gap:8px;';
+        
+        const copyBtn = document.createElement('button');
+        copyBtn.style.cssText = 'flex:1;background:#25D366;color:white;border:none;border-radius:10px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;';
+        copyBtn.textContent = '📋 Copy Message';
+        copyBtn.addEventListener('click', () => {
+          navigator.clipboard.writeText(msg).then(() => {
+            copyBtn.textContent = '✅ Copied!';
+            setTimeout(() => { const e = document.getElementById('wa-float'); if(e) e.remove(); }, 1500);
+          });
+        });
+        
+        const closeBtn = document.createElement('button');
+        closeBtn.style.cssText = 'background:#475569;color:white;border:none;border-radius:10px;padding:12px;font-size:15px;cursor:pointer;';
+        closeBtn.textContent = '✕';
+        closeBtn.addEventListener('click', () => { div.remove(); });
+        
+        btnRow.appendChild(copyBtn);
+        btnRow.appendChild(closeBtn);
+        div.appendChild(label);
+        div.appendChild(msgBox);
+        div.appendChild(btnRow);
+        document.body.appendChild(div);
+      } else {
+        // On Android/desktop show tap button
+        const btn = document.createElement('button');
+        btn.id = 'wa-float';
+        btn.innerHTML = '📤 Tap to Send WhatsApp';
+        btn.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#25D366;color:white;padding:16px 24px;border-radius:12px;font-size:16px;font-weight:700;border:none;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.3);cursor:pointer;';
+        btn.addEventListener('click', () => {
+          window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+          setTimeout(() => { const el = document.getElementById('wa-float'); if(el) el.remove(); }, 1000);
+        });
+        document.body.appendChild(btn);
+      }
+    }
+    function getTodayDate() { return new Date().toISOString().split('T')[0]; }
+    function getTomorrowDate() { const d = new Date(); d.setDate(d.getDate()+1); return d.toISOString().split('T')[0]; }
+
+    function getAvailableTimes() {
+      const dateVal = state.selectedDate || getTomorrowDate();
+      const selected = new Date(dateVal + 'T00:00:00');
+      const today = new Date(); today.setHours(0,0,0,0);
+      const isToday = selected.getTime() === today.getTime();
+      return ['20:00','20:30','21:00','21:30'].filter(t => {
+        if (!isToday) return true;
+        const [h,m] = t.split(':').map(Number);
+        const now = new Date();
+        return h > now.getHours() || (h === now.getHours() && m > now.getMinutes());
+      });
+    }
+    function getHostOptions() { return ['My Place', ...MEMBERS.filter(m => m !== savedName), 'TBD']; }
+
+    // Global event delegation
+    document.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-action]');
+      if (!t) return;
+      const action = t.dataset.action;
+      const val = t.dataset.val;
+      if (action === 'time') { state.selectedTime = val; renderTimeButtons(); }
+      else if (action === 'host') { state.selectedHost = val; renderHostButtons(); }
+      else if (action === 'exchange') { state.exchangeRate = parseInt(val); renderDetailButtons(); }
+      else if (action === 'blinds') { state.blinds = val; renderDetailButtons(); }
+      else if (action === 'rebuy') { state.rebuy = parseInt(val); renderDetailButtons(); }
+      else if (action === 'lastrebuy') { state.lastRebuy = val; renderDetailButtons(); }
+      else if (action === 'goto') { currentScreen = val; render(); }
+      else if (action === 'rsvp') { submitRsvp(val === 'true'); }
+      else if (action === 'snack') { claimSnack(val, t.dataset.label); }
+      else if (action === 'forceconfirm') { forceConfirm(); }
+      else if (action === 'cancel') { cancelGame(); }
+      else if (action === 'finalize') { finalizeSnacks(); }
+      else if (action === 'finishgame') { finishGame(); }
+      else if (action === 'clearhistory') { clearHistory(); }
+      else if (action === 'clearfeedbacks') { clearFeedbacks(); }
+      else if (action === 'donesnacks') { sendDoneSnacks(); }
+      else if (action === 'savegame') { confirmAndSaveGame(); }
+      else if (action === 'savename') { saveName(); }
+      else if (action === 'nextdetails') { goToDetails(); }
+      else if (action === 'setstar') { feedbackRating = parseInt(val); renderStars(); }
+      else if (action === 'submitfeedback') { submitFeedback(); }
+      else if (action === 'skipfeedback') { sendWhatsApp(savedSnackMessage); currentScreen = 'snacks'; render(); }
+      else if (action === 'feedbackstatus') { updateFeedbackStatus(t.dataset.id, t.dataset.status); }
+      else if (action === 'bannertap') { currentScreen = 'rsvp'; render(); }
+    });
+
+    function renderTimeButtons() {
+      const row = document.getElementById('timeRow');
+      if (!row) return;
+      const times = getAvailableTimes();
+      if (times.length === 0) { row.innerHTML = `<p style="color:#ef4444;font-size:13px">No times available — select another date.</p>`; return; }
+      if (!times.includes(state.selectedTime)) state.selectedTime = times[0];
+      row.innerHTML = times.map(t => `<button class="opt-btn ${state.selectedTime===t?'active':''}" data-action="time" data-val="${t}">${t}</button>`).join('');
+    }
+
+    function renderHostButtons() {
+      const row = document.getElementById('hostRow');
+      if (!row) return;
+      row.innerHTML = getHostOptions().map(h => `<button class="host-btn ${state.selectedHost===h?'active':''}" data-action="host" data-val="${h}">${h}</button>`).join('');
+    }
+
+    function renderDetailButtons() {
+      const er = document.getElementById('exchangeRow');
+      const br = document.getElementById('blindsRow');
+      const rr = document.getElementById('rebuyRow');
+      const lr = document.getElementById('lastrebuyRow');
+      if (er) er.innerHTML = [10,20,40].map(v => `<button class="opt-btn ${state.exchangeRate===v?'active':''}" data-action="exchange" data-val="${v}">${v}</button>`).join('');
+      if (br) br.innerHTML = ['5/10','10/20','20/40'].map(v => `<button class="opt-btn ${state.blinds===v?'active':''}" data-action="blinds" data-val="${v}">${v}</button>`).join('');
+      if (rr) rr.innerHTML = [25,50,100].map(v => `<button class="opt-btn ${state.rebuy===v?'active':''}" data-action="rebuy" data-val="${v}">${v}</button>`).join('');
+      if (lr) lr.innerHTML = ['00:00','00:30','01:00'].map(v => `<button class="opt-btn ${state.lastRebuy===v?'active':''}" data-action="lastrebuy" data-val="${v}">${v}</button>`).join('');
+    }
+
+    function renderStars() {
+      const row = document.getElementById('starsRow');
+      if (!row) return;
+      row.innerHTML = [1,2,3,4,5].map(s => `<button class="star-btn ${feedbackRating>=s?'star-active':''}" data-action="setstar" data-val="${s}">★</button>`).join('');
+    }
+
+    function getBannerText() {
+      const s = activeGame?.status;
+      const emoji = (s === 'confirmed' || s === 'finalized') ? '🎉' : '⏳';
+      return `${emoji} Active game: ${formatDate(activeGame.date)} — tap to view`;
+    }
+
+    function render() {
+      const appEl = document.getElementById('app');
+      if (isAndroid) {
+        appEl.innerHTML = `<div class="center-screen"><div class="logo">🃏</div><h1>Poker Princes</h1><p class="subtitle">You have the Android app!</p><a href="pokerprinces://" class="btn btn-green" style="margin-top:20px">Open App</a><p class="hint">If the app doesn't open, make sure it's installed.</p></div>`;
+        return;
+      }
+      if (!savedName) {
+        appEl.innerHTML = `<div class="center-screen"><div class="logo">🃏</div><h1>Poker Princes</h1><p class="subtitle">What's your name?</p><div class="card"><label class="label">YOUR NAME</label><select id="nameSelect" class="input"><option value="">Select your name...</option>${MEMBERS.map(m=>`<option value="${m}">${m}</option>`).join('')}</select><button class="btn btn-green" data-action="savename">Let's Play! 🎰</button></div></div>`;
+        return;
+      }
+      if (currentScreen === 'schedule') renderSchedule(appEl);
+      else if (currentScreen === 'details') renderDetails(appEl);
+      else if (currentScreen === 'rsvp') renderRsvp(appEl);
+      else if (currentScreen === 'snacks') renderSnacks(appEl);
+      else if (currentScreen === 'feedback') renderFeedback(appEl);
+      else if (currentScreen === 'feedbacks') renderFeedbackAdmin(appEl);
+      else if (currentScreen === 'history') renderHistory(appEl);
+    }
+
+    function renderSchedule(appEl) {
+      const isAdmin = ADMINS.includes(savedName);
+      const isOrganizerOrAdmin = isAdmin || (activeGame && activeGame.createdBy === savedName);
+      appEl.innerHTML = `
+        <div><h1>Poker Princes</h1><p class="subtitle">Hey ${savedName} 👋</p></div>
+        ${activeGame ? `<div class="banner" data-action="bannertap">${getBannerText()}</div>` : ''}
+        <div class="card">
+${activeGame && !isOrganizerOrAdmin ? `<p style="color:#94a3b8;font-size:14px;text-align:center;margin:12px 0">⏳ A game is already scheduled. Tap the banner above to view details.</p>` : `
+          <label class="label">DATE</label>
+          <input type="date" id="gameDate" class="input" min="${getTodayDate()}" value="${state.selectedDate}">
+          <label class="label">TIME</label>
+          <div class="option-row" id="timeRow"></div>
+          <label class="label">HOSTING</label>
+          <div class="host-row" id="hostRow"></div>
+          <button class="btn btn-green" data-action="nextdetails">Next → Game Details</button>`}
+          <button class="btn btn-purple" data-action="goto" data-val="history">📜 Game History</button>
+          ${isAdmin ? `<button class="btn btn-blue" data-action="goto" data-val="feedbacks">💬 Feedbacks</button>` : ''}
+        </div>`;
+      document.getElementById('gameDate').addEventListener('change', (e) => { state.selectedDate = e.target.value; renderTimeButtons(); });
+      renderTimeButtons();
+      renderHostButtons();
+    }
+
+    function renderDetails(appEl) {
+      appEl.innerHTML = `
+        <div><h1>Poker Princes</h1><p class="subtitle">Game Details</p></div>
+        <div class="card">
+          <label class="label">EXCHANGE RATE (1 NIS = X CHIPS)</label>
+          <div class="option-row" id="exchangeRow"></div>
+          <label class="label">BLINDS (S/B)</label>
+          <div class="option-row" id="blindsRow"></div>
+          <label class="label">REBUY (NIS)</label>
+          <div class="option-row" id="rebuyRow"></div>
+          <label class="label">LAST REBUY TIME</label>
+          <div class="option-row" id="lastrebuyRow"></div>
+          <button class="btn btn-gray" data-action="goto" data-val="schedule" style="margin-top:20px">← Back</button>
+          <button class="btn btn-blue" data-action="savegame">📤 Send Invite & Save</button>
+        </div>`;
+      renderDetailButtons();
+    }
+
+    function renderRsvp(appEl) {
+      if (!activeGame) { currentScreen = 'schedule'; render(); return; }
+      const isAdmin = ADMINS.includes(savedName);
+      const isCreator = activeGame.createdBy === savedName;
+      const myRsvp = activeGame.rsvps?.[savedName];
+      const acceptCount = Object.values(activeGame.rsvps||{}).filter(Boolean).length;
+      const declineCount = Object.values(activeGame.rsvps||{}).filter(v=>v===false).length;
+      appEl.innerHTML = `
+        <div><h1>Poker Princes</h1><p class="subtitle">Are you in? 🃏</p></div>
+        <div class="card">
+          <p class="info-text">📅 ${formatDate(activeGame.date)} at ${activeGame.time}</p>
+          <p class="info-text">🏠 ${activeGame.host}</p>
+          <p class="info-text">🎮 Blinds: ${activeGame.blinds} | Rebuy: ${activeGame.rebuy} NIS</p>
+          ${!isCreator ? `
+            <label class="label">PLEASE CONFIRM</label>
+            <div class="btn-row">
+              <button class="btn ${myRsvp===true?'btn-green active-btn':'btn-outline'}" data-action="rsvp" data-val="true">✅ I'm In</button>
+              <button class="btn ${myRsvp===false?'btn-red active-btn':'btn-outline'}" data-action="rsvp" data-val="false">❌ I'm Out</button>
+            </div>` : `<p class="creator-note">👑 You created this game — you're automatically in!</p>`}
+          <label class="label">RESPONSES</label>
+          ${MEMBERS.map(name => { const r = activeGame.rsvps?.[name]; return `<div class="member-row"><span>${name}</span><span>${r===true?'✅':r===false?'❌':'⏳'}</span></div>`; }).join('')}
+          <p class="tally">✅ ${acceptCount} in · ❌ ${declineCount} out · ⏳ ${6-acceptCount-declineCount} pending</p>
+          ${activeGame.status==='confirmed'?`<p class="confirmed-badge">🎉 Game Confirmed!</p>`:''}
+          ${isAdmin ? `
+            <label class="label">ADMIN CONTROLS</label>
+            ${activeGame.status==='pending'?`<button class="btn btn-orange" data-action="forceconfirm">⚡ Force Confirm</button>`:''}
+            <button class="btn btn-red" data-action="cancel">🚫 Cancel Game</button>` : ''}
+          ${activeGame.status==='confirmed'?`<button class="btn btn-green" data-action="goto" data-val="snacks">🍕 What Are You Bringing?</button>`:''}
+        </div>
+        <button class="btn btn-gray" data-action="goto" data-val="schedule" style="margin-top:8px">← Back</button>`;
+    }
+
+    function renderSnacks(appEl) {
+      if (!activeGame) { currentScreen = 'schedule'; render(); return; }
+      const isAdmin = ADMINS.includes(savedName);
+      const isCreator = activeGame.createdBy === savedName;
+      const isOrganizerOrAdmin = isCreator || isAdmin;
+      const isConfirmed = activeGame.rsvps?.[savedName] === true;
+      const snackRows = SNACK_ITEMS.map(item => {
+        const val = activeGame.snacks?.[item.id];
+        const claimants = Array.isArray(val) ? val : val ? [val] : [];
+        const isMine = claimants.includes(savedName);
+        const isFull = claimants.length >= item.max && !isMine;
+        const canSelect = isConfirmed && !isFull;
+        return `
+          <div class="snack-row ${isMine?'snack-mine':''} ${isFull?'snack-full':''}" ${canSelect||isMine?`data-action="snack" data-val="${item.id}" data-label="${item.label}"`:''}>
+            <span class="snack-icon" style="pointer-events:none">${item.icon}</span>
+            <div class="snack-info" style="pointer-events:none">
+              <span class="snack-label">${item.label}</span>
+              ${claimants.length>0?`<span class="snack-claimants">${claimants.join(' & ')}</span>`:''}
+            </div>
+            <span class="snack-status" style="pointer-events:none">${isMine?'✅':isFull?'🔒':canSelect?'＋':'👁'}</span>
+          </div>
+          ${item.id==='other'&&isMine?`<div class="other-input-wrap"><input id="otherText" class="input" placeholder="What are you bringing?" value="${activeGame.otherText||''}" onblur="window._saveOtherText(this.value)"></div>`:''}`;
+      }).join('');
+      appEl.innerHTML = `
+        <div><h1>Poker Princes</h1><p class="subtitle">Who's Bringing What? 🍕</p></div>
+        <div class="card">
+          ${snackRows}
+          ${isConfirmed?`<button class="btn btn-blue" data-action="donesnacks" style="margin-top:16px">✅ Done — Send to Group</button>`:''}
+          ${isOrganizerOrAdmin?`
+            <label class="label" style="margin-top:16px">PAYBOX LINK (OPTIONAL)</label>
+            <input id="payboxLink" class="input" placeholder="https://payboxapp.page.link/..." value="${activeGame.payboxLink||''}">
+            ${activeGame.status!=='finalized'?`<button class="btn btn-purple" data-action="finalize">🏁 Finalize & Send Summary</button>`:''}
+            ${activeGame.status==='finalized'?`<button class="btn btn-amber" data-action="finishgame">🏆 Finish Game</button>`:''}
+          `:''}
+        </div>
+        <button class="btn btn-gray" data-action="goto" data-val="rsvp" style="margin-top:8px">← Back</button>`;
+    }
+
+    function renderFeedback(appEl) {
+      appEl.innerHTML = `
+        <div><h1>Poker Princes</h1><p class="subtitle">Your Feedback ⭐</p></div>
+        <div class="card">
+          <label class="label">RATE THE APP</label>
+          <div class="stars-row" id="starsRow"></div>
+          <label class="label">WHAT SHOULD BE IMPROVED? (OPTIONAL)</label>
+          <textarea id="feedbackComment" class="input" style="height:100px;resize:none" placeholder="Write your suggestion...">${feedbackComment}</textarea>
+          <button class="btn btn-green" data-action="submitfeedback">📤 Submit Feedback</button>
+          <button class="btn btn-gray" data-action="skipfeedback">← Skip</button>
+        </div>`;
+      renderStars();
+    }
+
+    function renderFeedbackAdmin(appEl) {
+      const newF = feedbacks.filter(f => f.status==='new');
+      const fixF = feedbacks.filter(f => f.status==='fix');
+      const ignF = feedbacks.filter(f => f.status==='ignore');
+      const card = (f) => `
+        <div class="card" style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+            <span style="color:#fde68a;font-weight:700">${f.member}</span>
+            <span style="color:#fde68a">${'★'.repeat(f.rating)}${'☆'.repeat(5-f.rating)}</span>
+          </div>
+          ${f.comment?`<p style="color:#cbd5e1;font-size:14px;margin-bottom:8px">${f.comment}</p>`:''}
+          <p style="color:#64748b;font-size:12px;margin-bottom:8px">Status: ${f.status}</p>
+          <div style="display:flex;gap:10px">
+            <button class="btn btn-orange" data-action="feedbackstatus" data-id="${f.id}" data-status="fix" style="margin-top:0;padding:10px">🔧 Fix</button>
+            <button class="btn btn-gray" data-action="feedbackstatus" data-id="${f.id}" data-status="ignore" style="margin-top:0;padding:10px">🚫 Ignore</button>
+          </div>
+        </div>`;
+      appEl.innerHTML = `
+        <div><h1>Poker Princes</h1><p class="subtitle">💬 Feedbacks</p></div>
+        ${feedbacks.length===0?`<p class="empty-text">No feedbacks yet! 🎉</p>`:''}
+        ${newF.length>0?`<p class="section-label">🆕 New</p>${newF.map(card).join('')}`:''}
+        ${fixF.length>0?`<p class="section-label">🔧 To Fix</p>${fixF.map(card).join('')}`:''}
+        ${ignF.length>0?`<p class="section-label">🚫 Ignored</p>${ignF.map(card).join('')}`:''}
+        ${feedbacks.length>0?`<button class="btn btn-red" data-action="clearfeedbacks" style="margin-top:16px">🗑️ Clear All Feedbacks</button>`:''}
+        <button class="btn btn-gray" data-action="goto" data-val="schedule" style="margin-top:8px">← Back</button>`;
+    }
+
+    function renderHistory(appEl) {
+      const isAdmin = ADMINS.includes(savedName);
+      const past = allGames.filter(g => g.status==='completed'||g.status==='cancelled');
+      appEl.innerHTML = `
+        <div><h1>Poker Princes</h1><p class="subtitle">Game History 📜</p></div>
+        ${past.length===0?`<p class="empty-text">No past games yet. Go play! 🃏</p>`:past.map(game => {
+          const attending = Object.entries(game.rsvps||{}).filter(([,v])=>v).map(([k])=>k).join(', ');
+          return `<div class="card"><p class="history-status">${game.status==='cancelled'?'🚫 Cancelled':'✅ Completed'}</p><p class="history-date">📅 ${formatDate(game.date)} at ${game.time}</p><p class="history-detail">🏠 ${game.host}</p><p class="history-detail">🎮 Blinds: ${game.blinds} | Rebuy: ${game.rebuy} NIS</p>${attending?`<p class="history-detail">👥 ${attending}</p>`:''}</div>`;
+        }).join('')}
+        ${isAdmin&&past.length>0?`<button class="btn btn-red" data-action="clearhistory" style="margin-bottom:10px">🗑️ Clear History</button>`:''}
+        <button class="btn btn-gray" data-action="goto" data-val="schedule" style="margin-top:8px">← Back</button>`;
+    }
+
+    // Firebase listeners
+    onSnapshot(query(collection(db, 'games'), orderBy('createdAt', 'desc')), snapshot => {
+      allGames = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      activeGame = allGames.find(g => ['pending','confirmed','finalized'].includes(g.status)) || null;
+      if (currentScreen !== 'schedule') render();
+      else {
+        const banner = document.querySelector('.banner');
+        if ((activeGame && !banner) || (!activeGame && banner)) render();
+      }
+    });
+
+    onSnapshot(query(collection(db, 'feedbacks'), orderBy('createdAt', 'desc')), snapshot => {
+      feedbacks = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (currentScreen === 'feedbacks') renderFeedbackAdmin(document.getElementById('app'));
+    });
+
+    function saveName() {
+      const val = document.getElementById('nameSelect')?.value;
+      if (!val) { alert('Please select your name'); return; }
+      savedName = val; localStorage.setItem('userName', val); render();
+    }
+
+    function goToDetails() {
+      if (!savedName) return;
+      if (!state.selectedDate) state.selectedDate = getTomorrowDate();
+      currentScreen = 'details';
+      render();
+    }
+
+    async function confirmAndSaveGame() {
+      const dateVal = state.selectedDate || getTomorrowDate();
+      const hostText = state.selectedHost === 'My Place' ? `${savedName}'s place` : `${state.selectedHost}'s place`;
+      const gameDate = new Date(dateVal + 'T00:00:00');
+      const hasChanges = !activeGame || activeGame.exchangeRate!==state.exchangeRate || activeGame.blinds!==state.blinds || activeGame.rebuy!==state.rebuy || activeGame.lastRebuy!==state.lastRebuy || activeGame.time!==state.selectedTime || activeGame.host!==hostText || new Date(activeGame.date).toDateString()!==gameDate.toDateString();
+      const canUpdate = activeGame && (activeGame.status === 'pending' || activeGame.status === 'confirmed');
+      if (canUpdate && !hasChanges) { currentScreen = 'rsvp'; render(); return; }
+      if (canUpdate && hasChanges) {
+        await updateDoc(doc(db, 'games', activeGame.id), { date: gameDate.toISOString(), time: state.selectedTime, host: hostText, exchangeRate: state.exchangeRate, blinds: state.blinds, rebuy: state.rebuy, lastRebuy: state.lastRebuy });
+      } else {
+        await addDoc(collection(db, 'games'), { createdBy: savedName, date: gameDate.toISOString(), time: state.selectedTime, host: hostText, exchangeRate: state.exchangeRate, blinds: state.blinds, rebuy: state.rebuy, lastRebuy: state.lastRebuy, status: 'pending', rsvps: { [savedName]: true }, snacks: {}, createdAt: serverTimestamp() });
+      }
+      const msg = `🃏 Poker Princes Night!\n\nOrganized by: ${savedName}\n📅 Date: ${formatDate(gameDate)}\n⏰ Time: ${state.selectedTime}\n🏠 Location: ${hostText}\n\n🎮 Game Details:\n💰 Exchange Rate: 1 NIS = ${state.exchangeRate} chips\n🎯 Blinds: ${state.blinds}\n🔄 Rebuy: ${state.rebuy} NIS\n⏰ Last Rebuy: ${state.lastRebuy}\n\n${APP_LINKS_CONFIRM}`;
+      sendWhatsApp(msg);
+      currentScreen = 'rsvp'; render();
+    }
+
+    async function submitRsvp(answer) {
+      if (!activeGame || activeGame.rsvps?.[savedName]===answer) return;
+      const updatedRsvps = { ...activeGame.rsvps, [savedName]: answer };
+      const count = Object.values(updatedRsvps).filter(Boolean).length;
+      let newStatus = activeGame.status;
+      if (count>=6 && newStatus==='pending') newStatus = 'confirmed';
+      await updateDoc(doc(db, 'games', activeGame.id), { rsvps: updatedRsvps, status: newStatus });
+      let rsvpMsg = `${savedName}: ${answer?"✅ I'm in!":"❌ Can't make it"} (Poker Night ${formatDate(activeGame.date)})`;
+      const allIn = MEMBERS.every(m => updatedRsvps[m] === true);
+      if (allIn) {
+        rsvpMsg += `
+
+🎉 All 6 Princes are in! Poker Night is ON!
+📅 ${formatDate(activeGame.date)} at ${activeGame.time}
+🏠 ${activeGame.host}
+
+${APP_LINKS_SNACKS}`;
+      }
+      sendWhatsApp(rsvpMsg);
+    }
+
+    async function forceConfirm() {
+      if (!activeGame) return;
+      await updateDoc(doc(db, 'games', activeGame.id), { status: 'confirmed' });
+      sendWhatsApp(`🎉 Poker Night is ON! (Admin confirmed)\n📅 ${formatDate(activeGame.date)} at ${activeGame.time}\n🏠 ${activeGame.host}\n\n${APP_LINKS_SNACKS}`);
+    }
+
+    async function cancelGame() {
+      if (!activeGame || !confirm('Are you sure you want to cancel this game?')) return;
+      await updateDoc(doc(db, 'games', activeGame.id), { status: 'cancelled' });
+      sendWhatsApp(`❌ Poker Night on ${formatDate(activeGame.date)} has been cancelled.`);
+      currentScreen = 'schedule'; render();
+    }
+
+    async function claimSnack(itemId, itemLabel) {
+      if (!activeGame) return;
+      const currentSnacks = activeGame.snacks || {};
+      const current = currentSnacks[itemId];
+      const item = SNACK_ITEMS.find(s => s.id===itemId);
+      const claimants = Array.isArray(current) ? current : current ? [current] : [];
+      if (claimants.includes(savedName)) {
+        await updateDoc(doc(db, 'games', activeGame.id), { snacks: { ...currentSnacks, [itemId]: item.max>1?claimants.filter(n=>n!==savedName):null } });
+        return;
+      }
+      if (claimants.length>=item.max) { alert(`${itemLabel} has already been claimed.`); return; }
+      await updateDoc(doc(db, 'games', activeGame.id), { snacks: { ...currentSnacks, [itemId]: item.max>1?[...claimants,savedName]:savedName } });
+    }
+
+    window._saveOtherText = async (text) => {
+      if (!activeGame || !text.trim()) return;
+      await updateDoc(doc(db, 'games', activeGame.id), { otherText: text.trim() });
+    };
+
+    function sendDoneSnacks() {
+      if (!activeGame) return;
+      const myItems = SNACK_ITEMS.filter(item => {
+        const val = activeGame.snacks?.[item.id];
+        const cl = Array.isArray(val)?val:val?[val]:[];
+        return cl.includes(savedName);
+      });
+      if (myItems.length===0) { alert('Please select at least one item.'); return; }
+      const otherText = activeGame.otherText || '';
+      savedSnackMessage = `${savedName}: I'm bringing ${myItems.map(item=>item.id==='other'&&otherText?`✏️ ${otherText}`:`${item.icon} ${item.label}`).join(' & ')}! 🃏`;
+      feedbackRating = 0; feedbackComment = '';
+      currentScreen = 'feedback'; render();
+    }
+
+    async function submitFeedback() {
+      if (feedbackRating===0) { alert('Please select a rating'); return; }
+      feedbackComment = document.getElementById('feedbackComment')?.value || '';
+      await addDoc(collection(db, 'feedbacks'), { member: savedName, rating: feedbackRating, comment: feedbackComment.trim(), status: 'new', createdAt: serverTimestamp() });
+      sendWhatsApp(savedSnackMessage);
+      alert('Thank you for your feedback!');
+      feedbackRating = 0; feedbackComment = '';
+      currentScreen = 'snacks'; render();
+    }
+
+    async function updateFeedbackStatus(id, status) {
+      await updateDoc(doc(db, 'feedbacks', id), { status });
+    }
+
+    async function clearFeedbacks() {
+      if (!confirm('Clear all feedbacks? This cannot be undone.')) return;
+      await Promise.all(feedbacks.map(f => updateDoc(doc(db, 'feedbacks', f.id), { status: 'archived' })));
+    }
+
+    async function finalizeSnacks() {
+      if (!activeGame || !confirm('Finalize snacks and send the final summary?')) return;
+      const payboxLink = document.getElementById('payboxLink')?.value || '';
+      const attending = Object.entries(activeGame.rsvps||{}).filter(([,v])=>v).map(([k])=>k).join(', ');
+      const snackLines = SNACK_ITEMS.map(item => {
+        const val = activeGame.snacks?.[item.id];
+        if (!val||(Array.isArray(val)&&val.length===0)) return null;
+        const who = Array.isArray(val)?val.join(' & '):val;
+        return `${item.icon} ${item.id==='other'?(activeGame.otherText||'Other'):item.label}: ${who}`;
+      }).filter(Boolean).join('\n');
+      const msg = `🃏 Poker Princes Night — Final Details\n\n📅 ${formatDate(activeGame.date)} at ${activeGame.time}\n🏠 ${activeGame.host}\n\n🎮 Game Rules:\n💰 Exchange Rate: 1 NIS = ${activeGame.exchangeRate} chips\n🎯 Blinds: ${activeGame.blinds}\n🔄 Rebuy: ${activeGame.rebuy} NIS\n⏰ Last Rebuy: ${activeGame.lastRebuy}\n\n👥 Attending: ${attending}\n\n🍕 Who's Bringing What:\n${snackLines}${payboxLink?`\n\n💰 Paybox: ${payboxLink}`:''}\n\nSee you at the table! 🎰`;
+      await updateDoc(doc(db, 'games', activeGame.id), { status: 'finalized', ...(payboxLink?{payboxLink}:{}) });
+      sendWhatsApp(msg);
+      currentScreen = 'schedule'; render();
+    }
+
+    async function finishGame() {
+      if (!activeGame || !confirm('Are you sure the game is over?')) return;
+      await updateDoc(doc(db, 'games', activeGame.id), { status: 'completed' });
+      sendWhatsApp(`🏆 Poker Night is over! Thanks for playing guys! 🃏`);
+      currentScreen = 'schedule'; render();
+    }
+
+    async function clearHistory() {
+      if (!confirm('Clear all history? This cannot be undone.')) return;
+      const past = allGames.filter(g => g.status==='completed'||g.status==='cancelled');
+      await Promise.all(past.map(g => updateDoc(doc(db, 'games', g.id), { status: 'archived' })));
+    }
+
+    render();
+  </script>
+</body>
+</html>
