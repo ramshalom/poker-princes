@@ -24,6 +24,7 @@ import {
   doc,
   updateDoc,
   deleteDoc,
+  setDoc,
   onSnapshot,
   query,
   orderBy,
@@ -40,21 +41,17 @@ if (I18nManager.isRTL) {
 
 const { width, height } = Dimensions.get('window');
 
-const MEMBERS = ['Bentzi', 'Boaz', 'Dani', 'Igal', 'Oren', 'Rami'];
+const APP_NAME = "Ram's Texas Table";
+const SEED_MEMBERS = ['Bentzi', 'Boaz', 'Dani', 'Igal', 'Oren', 'Rami'];
 const ADMINS = ['Rami', 'Oren'];
 const SUITS = ['♠', '♥', '♦', '♣'];
 
-const APP_LINKS_CONFIRM = `👆 Please confirm your attendance:\n🤖 Android: Go to Poker Princes app\n🍎 iPhone: https://poker-princes.web.app`;
-const APP_LINKS_SNACKS = `🍽️ Select what you're bringing:\n🤖 Android: Go to Poker Princes app\n🍎 iPhone: https://poker-princes.web.app`;
+const ANDROID_APK_URL = 'https://YOUR_APK_LINK_HERE'; // TODO: replace with actual APK download URL after build
+const IOS_WEB_URL = 'https://poker-princes.web.app';
 
-const MEMBER_IMAGES = {
-  Bentzi: require('./assets/members/benzi.png'),
-  Boaz: require('./assets/members/boaz.png'),
-  Dani: require('./assets/members/dani.png'),
-  Igal: require('./assets/members/igal.png'),
-  Oren: require('./assets/members/oren.png'),
-  Rami: require('./assets/members/rami.png'),
-};
+const APP_LINKS_CONFIRM = `👆 Please confirm your attendance:\n🤖 Android: ${ANDROID_APK_URL}\n🍎 iPhone: ${IOS_WEB_URL}`;
+const APP_LINKS_SNACKS = `🍽️ Select what you're bringing:\n🤖 Android: ${ANDROID_APK_URL}\n🍎 iPhone: ${IOS_WEB_URL}`;
+
 
 const SNACK_ITEMS = [
   { id: 'beer',       label: 'Beer',         icon: '🍺', max: 2 },
@@ -119,7 +116,23 @@ const formatDateEnglish = (d) => {
   });
 };
 
-const shouldAutoClose = (gameDate) => {
+const cleanName = (t) => t.trim().replace(/\s+/g, ' ').replace(/\s*\(admin\)\s*$/i, '');
+const displayName = (n) => (ADMINS.includes(n) ? `${n} (admin)` : n);
+const ROYAL = ['A', 'K', 'Q', 'J', '10'];
+function RoyalFlush() {
+  return (
+    <View style={styles.royalRow}>
+      {ROYAL.map((r, i) => (
+        <View key={r} style={[styles.royalCard, { transform: [{ rotate: `${(i - 2) * 5}deg` }] }]}>
+          <Text style={styles.royalRank}>{r}</Text>
+          <Text style={styles.royalSuit}>♠</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const shouldAutoClose = (gameDate, status) => {
   const date = gameDate?.toDate ? gameDate.toDate() : new Date(gameDate);
   const closeTime = new Date(date);
   closeTime.setDate(closeTime.getDate() + 1);
@@ -131,6 +144,7 @@ export default function App() {
   const [screen, setScreen] = useState('schedule');
   const [savedName, setSavedName] = useState(null);
   const [nameInput, setNameInput] = useState('');
+  const [memberDocs, setMemberDocs] = useState([]);
   const [activeGame, setActiveGame] = useState(null);
   const [games, setGames] = useState([]);
   const [feedbacks, setFeedbacks] = useState([]);
@@ -165,6 +179,15 @@ export default function App() {
   const [selectedGames, setSelectedGames] = useState(new Set());
   const [selectedFeedbacks, setSelectedFeedbacks] = useState(new Set());
 
+  const MEMBERS = (() => {
+    const seen = new Set();
+    const out = [];
+    [...SEED_MEMBERS, ...memberDocs].forEach((n) => {
+      const k = n.toLowerCase();
+      if (!seen.has(k)) { seen.add(k); out.push(n); }
+    });
+    return out.sort((a, b) => a.localeCompare(b));
+  })();
   const isAdmin = ADMINS.includes(savedName);
 
   useEffect(() => {
@@ -179,12 +202,19 @@ export default function App() {
       const all = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
       setGames(all);
       const live = all.find((g) => g.status === 'pending' || g.status === 'confirmed' || g.status === 'finalized');
-      if (live && live.status !== 'finalized' && shouldAutoClose(live.date)) {
+      if (live && shouldAutoClose(live.date, live.status)) {
         updateDoc(doc(db, 'games', live.id), { status: 'completed' });
         setActiveGame(null);
       } else {
         setActiveGame(live || null);
       }
+    });
+    return unsub;
+  }, []);
+
+  useEffect(() => {
+    const unsub = onSnapshot(collection(db, 'members'), (snapshot) => {
+      setMemberDocs(snapshot.docs.map((d) => d.data().name).filter(Boolean));
     });
     return unsub;
   }, []);
@@ -198,15 +228,25 @@ export default function App() {
     return unsub;
   }, []);
 
-  const saveName = async () => {
-    if (!nameInput.trim()) { Alert.alert('Please enter your name'); return; }
-    const trimmed = nameInput.trim();
-    if (!MEMBERS.includes(trimmed)) {
-      Alert.alert('Name not recognised', `Please enter one of: ${MEMBERS.join(', ')}`);
+  const saveName = async (name) => {
+    await AsyncStorage.setItem('userName', name);
+    setSavedName(name);
+  };
+
+  const addNewMember = async () => {
+    const name = cleanName(nameInput);
+    if (name.length < 2) { Alert.alert('Name too short', 'Please enter your name.'); return; }
+    const existing = MEMBERS.find((m) => m.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      Alert.alert('Name already exists', `"${existing}" is already in the list. Please select it from the list.`);
       return;
     }
-    await AsyncStorage.setItem('userName', trimmed);
-    setSavedName(trimmed);
+    try {
+      await setDoc(doc(db, 'members', encodeURIComponent(name.toLowerCase())), { name, createdAt: serverTimestamp() });
+      await saveName(name);
+    } catch (e) {
+      Alert.alert('Error', 'Could not add your name. Please try again.');
+    }
   };
 
   const getAvailableTimes = (date) => {
@@ -290,22 +330,45 @@ export default function App() {
         await addDoc(collection(db, 'games'), gameData);
       }
 
-      const msg =
-        `🃏 Poker Princes Night!\n\n` +
-        `Organized by: ${savedName}\n` +
-        `📅 Date: ${formatDateEnglish(gameDate)}\n` +
-        `⏰ Time: ${selectedTime}\n` +
-        `🏠 Location: ${hostText}\n\n` +
-        `🎮 Game Details:\n` +
-        `💰 Exchange Rate: 1 NIS = ${exchangeRate} chips\n` +
-        `🎯 Blinds: ${blinds}\n` +
-        `🔄 Rebuy: ${rebuy} NIS\n` +
-        `⏰ Last Rebuy: ${lastRebuy}\n\n` +
-        `${APP_LINKS_CONFIRM}`;
-      sendWhatsApp(msg);
-      setTimeout(() => setScreen('rsvp'), 500);
+      const isUpdate = activeGame && hasChanges;
+      const msg = isUpdate
+        ? `✏️ Poker Night Update!\n\n` +
+          `Updated by: ${savedName}\n` +
+          `📅 Date: ${formatDateEnglish(gameDate)}\n` +
+          `⏰ Time: ${selectedTime}\n` +
+          `🏠 Location: ${hostText}\n\n` +
+          `🎮 Game Details:\n` +
+          `💰 Exchange Rate: 1 NIS = ${exchangeRate} chips\n` +
+          `🎯 Blinds: ${blinds}\n` +
+          `🔄 Rebuy: ${rebuy} NIS\n` +
+          `⏰ Last Rebuy: ${lastRebuy}\n\n` +
+          `${APP_LINKS_CONFIRM}`
+        : `🃏 Ram's Texas Table Night!\n\n` +
+          `Organized by: ${savedName}\n` +
+          `📅 Date: ${formatDateEnglish(gameDate)}\n` +
+          `⏰ Time: ${selectedTime}\n` +
+          `🏠 Location: ${hostText}\n\n` +
+          `🎮 Game Details:\n` +
+          `💰 Exchange Rate: 1 NIS = ${exchangeRate} chips\n` +
+          `🎯 Blinds: ${blinds}\n` +
+          `🔄 Rebuy: ${rebuy} NIS\n` +
+          `⏰ Last Rebuy: ${lastRebuy}\n\n` +
+          `${APP_LINKS_CONFIRM}`;
+      if (isUpdate) {
+        setScreen('rsvp');
+        Alert.alert('Notify Group?', 'Do you want to send the update to the WhatsApp group?', [
+          { text: 'No' },
+          { text: 'Yes', onPress: () => sendWhatsApp(msg) },
+        ]);
+      } else {
+        sendWhatsApp(msg);
+        setTimeout(() => setScreen('rsvp'), 500);
+      }
     } catch (e) {
-      Alert.alert('Error', 'Could not save game. Please try again.');
+      const detail = e?.code === 'permission-denied'
+        ? 'Database access was denied (Firestore security rules may have expired). Ask Rami to check the Firebase console.'
+        : (e?.message || 'Please try again.');
+      Alert.alert('Error', `Could not save game.\n${detail}`);
       console.error(e);
     }
   };
@@ -316,16 +379,8 @@ export default function App() {
     try {
       const gameRef = doc(db, 'games', activeGame.id);
       const updatedRsvps = { ...activeGame.rsvps, [savedName]: answer };
-      const count = Object.values(updatedRsvps).filter(Boolean).length;
-      let newStatus = activeGame.status;
-      if (count >= 6 && newStatus === 'pending') newStatus = 'confirmed';
-      if (count < 6 && newStatus === 'confirmed') newStatus = 'pending';
-      await updateDoc(gameRef, { rsvps: updatedRsvps, status: newStatus });
+      await updateDoc(gameRef, { rsvps: updatedRsvps });
       let msg = `${savedName}: ${answer ? "✅ I'm in!" : "❌ Can't make it"} (Poker Night ${formatDateEnglish(activeGame.date)})`;
-      const allIn = Object.values(updatedRsvps).filter(Boolean).length === 6 && MEMBERS.every(m => updatedRsvps[m] === true);
-      if (allIn) {
-        msg += `\n\n🎉 All 6 Princes are in! Poker Night is ON!\n📅 ${formatDateEnglish(activeGame.date)} at ${activeGame.time}\n🏠 ${activeGame.host}\n\n${APP_LINKS_SNACKS}`;
-      }
       sendWhatsApp(msg);
     } catch (e) {
       Alert.alert('Error', 'Could not save your RSVP.');
@@ -349,10 +404,10 @@ export default function App() {
   };
 
   const forceConfirm = async () => {
-    if (!activeGame || !isAdmin) return;
+    if (!activeGame || !(isAdmin || activeGame.createdBy === savedName)) return;
     await updateDoc(doc(db, 'games', activeGame.id), { status: 'confirmed' });
     sendWhatsApp(
-      `🎉 Poker Night is ON! (Admin confirmed)\n📅 ${formatDateEnglish(activeGame.date)} at ${activeGame.time}\n🏠 ${activeGame.host}\n\n` +
+      `🎉 Poker Night is ON! (confirmed by organizer)\n📅 ${formatDateEnglish(activeGame.date)} at ${activeGame.time}\n🏠 ${activeGame.host}\n\n` +
       `${APP_LINKS_SNACKS}`
     );
   };
@@ -447,7 +502,7 @@ export default function App() {
             return `${item.icon} ${label}: ${who}`;
           }).filter(Boolean).join('\n');
           const msg =
-            `🃏 Poker Princes Night — Final Details\n\n` +
+            `🃏 Ram's Texas Table Night — Final Details\n\n` +
             `📅 ${formatDateEnglish(activeGame.date)} at ${activeGame.time}\n` +
             `🏠 ${activeGame.host}\n\n` +
             `🎮 Game Rules:\n` +
@@ -527,6 +582,26 @@ export default function App() {
     ]);
   };
 
+  const editGame = () => {
+    if (!activeGame) return;
+    // Pre-populate schedule state from existing game
+    const date = activeGame.date?.toDate ? activeGame.date.toDate() : new Date(activeGame.date);
+    setGameDate(date);
+    setSelectedTime(activeGame.time || '20:00');
+    const hostText = activeGame.host || '';
+    if (hostText === `${savedName}'s place`) {
+      setSelectedHost('My Place');
+    } else {
+      const member = MEMBERS.find((m) => hostText === `${m}'s place`);
+      setSelectedHost(member || 'TBD');
+    }
+    setExchangeRate(activeGame.exchangeRate || 20);
+    setBlinds(activeGame.blinds || '5/10');
+    setRebuy(activeGame.rebuy || 50);
+    setLastRebuy(activeGame.lastRebuy || '00:30');
+    setScreen('schedule');
+  };
+
   const finishGame = async () => {
     if (!activeGame || !isAdmin) return;
     Alert.alert('Finish Game', 'Are you sure the game is over?', [
@@ -560,14 +635,31 @@ export default function App() {
     return (
       <View style={styles.container}>
         <FallingCards />
-        <Text style={styles.title}>Poker Princes</Text>
-        <Text style={styles.subtitle}>What's your name?</Text>
+        <Text style={styles.title}>{APP_NAME}</Text>
+        <RoyalFlush />
+        <Text style={styles.subtitle}>Who are you?</Text>
         <View style={styles.card}>
-          <Text style={styles.label}>Your Name</Text>
-          <TextInput style={styles.input} placeholder="Enter your name" placeholderTextColor="#64748b" value={nameInput} onChangeText={setNameInput}/>
-          <Pressable style={styles.confirmBtn} onPress={saveName}>
-            <Text style={styles.confirmBtnText}>{"Let's Play!"}</Text>
-          </Pressable>
+          <Text style={styles.label}>Search or add your name</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Type your name..."
+            placeholderTextColor="#64748b"
+            value={nameInput}
+            onChangeText={setNameInput}
+            autoCapitalize="words"
+          />
+          <ScrollView style={styles.nameList} keyboardShouldPersistTaps="handled">
+            {MEMBERS.filter((m) => m.toLowerCase().includes(cleanName(nameInput).toLowerCase())).map((name) => (
+              <Pressable key={name} style={styles.nameListItem} onPress={() => saveName(name)}>
+                <Text style={styles.nameListText}>{displayName(name)}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          {cleanName(nameInput).length > 0 && !MEMBERS.some((m) => m.toLowerCase() === cleanName(nameInput).toLowerCase()) && (
+            <Pressable style={styles.confirmBtn} onPress={addNewMember}>
+              <Text style={styles.confirmBtnText}>{`➕ I'm new — add "${cleanName(nameInput)}"`}</Text>
+            </Pressable>
+          )}
         </View>
         <StatusBar style="auto" />
       </View>
@@ -579,18 +671,9 @@ export default function App() {
     return (
       <View style={styles.container}>
         <FallingCards />
-        <Text style={styles.title}>Poker Princes</Text>
+        <Text style={styles.title}>{APP_NAME}</Text>
         <Text style={styles.subtitle}>{`Hey ${savedName} 👋`}</Text>
-        <View style={styles.membersRow}>
-          {MEMBERS.map((name) => (
-            <View key={name} style={styles.memberAvatar}>
-              <View style={styles.memberImgContainer}>
-                <Image source={MEMBER_IMAGES[name]} style={styles.memberImg} resizeMode="cover" />
-              </View>
-              <Text style={styles.memberName}>{name}</Text>
-            </View>
-          ))}
-        </View>
+        <RoyalFlush />
         {activeGame && (
           <Pressable style={styles.activeBanner} onPress={() => setScreen('rsvp')}>
             <Text style={styles.activeBannerText}>
@@ -656,7 +739,7 @@ export default function App() {
     return (
       <View style={styles.container}>
         <FallingCards />
-        <Text style={styles.title}>Poker Princes</Text>
+        <Text style={styles.title}>{APP_NAME}</Text>
         <Text style={styles.subtitle}>Game Details</Text>
         <ScrollView style={{ width: '100%' }} contentContainerStyle={{ paddingBottom: 40 }}>
           <View style={styles.card}>
@@ -696,7 +779,7 @@ export default function App() {
               <Text style={styles.confirmBtnText}>← Back</Text>
             </Pressable>
             <Pressable style={styles.shareBtn} onPress={confirmAndSaveGame}>
-              <Text style={styles.confirmBtnText}>📤 Send Invite & Save</Text>
+              <Text style={styles.confirmBtnText}>{activeGame ? '💾 Save Changes' : '📤 Send Invite & Save'}</Text>
             </Pressable>
           </View>
         </ScrollView>
@@ -709,7 +792,7 @@ export default function App() {
     return (
       <View style={styles.container}>
         <FallingCards />
-        <Text style={styles.title}>Poker Princes</Text>
+        <Text style={styles.title}>{APP_NAME}</Text>
         <Text style={styles.subtitle}>Are you in? 🃏</Text>
         <ScrollView style={{ width: '100%' }} contentContainerStyle={{ paddingBottom: 40 }}>
           <View style={styles.card}>
@@ -744,22 +827,27 @@ export default function App() {
                     </View>
                   );
                 })}
-                <Text style={styles.tally}>{`✅ ${acceptCount} in · ❌ ${declineCount} out · ⏳ ${6 - acceptCount - declineCount} pending`}</Text>
+                <Text style={styles.tally}>{`✅ ${acceptCount} in · ❌ ${declineCount} out · ⏳ ${MEMBERS.length - acceptCount - declineCount} pending`}</Text>
                 {activeGame?.status === 'confirmed' && (
                   <Text style={styles.confirmedBadge}>🎉 Game Confirmed!</Text>
+                )}
+                {isOrganizerOrAdmin && activeGame?.status === 'pending' && (
+                  <Pressable style={styles.adminBtn} onPress={forceConfirm}>
+                    <Text style={styles.confirmBtnText}>✅ Confirm Game</Text>
+                  </Pressable>
                 )}
                 {isAdmin && (
                   <>
                     <Text style={styles.label}>Admin Controls</Text>
-                    {activeGame?.status === 'pending' && (
-                      <Pressable style={styles.adminBtn} onPress={forceConfirm}>
-                        <Text style={styles.confirmBtnText}>⚡ Force Confirm Game</Text>
-                      </Pressable>
-                    )}
                     <Pressable style={styles.cancelBtn} onPress={cancelGame}>
                       <Text style={styles.confirmBtnText}>🚫 Cancel Game</Text>
                     </Pressable>
                   </>
+                )}
+                {isOrganizerOrAdmin && activeGame?.status !== 'completed' && activeGame?.status !== 'cancelled' && (
+                  <Pressable style={styles.editGameBtn} onPress={editGame}>
+                    <Text style={styles.confirmBtnText}>✏️ Edit Game Details</Text>
+                  </Pressable>
                 )}
                 {(activeGame?.status === 'confirmed' || activeGame?.status === 'finalized') && (
                   <Pressable style={styles.confirmBtn} onPress={() => setScreen('snacks')}>
@@ -782,7 +870,7 @@ export default function App() {
     return (
       <View style={styles.container}>
         <FallingCards />
-        <Text style={styles.title}>Poker Princes</Text>
+        <Text style={styles.title}>{APP_NAME}</Text>
         <Text style={styles.subtitle}>{"Who's Bringing What? 🍕"}</Text>
         <ScrollView style={{ width: '100%' }} contentContainerStyle={{ paddingBottom: 40 }}>
           <View style={styles.card}>
@@ -852,7 +940,7 @@ export default function App() {
     return (
       <View style={styles.container}>
         <FallingCards />
-        <Text style={styles.title}>Poker Princes</Text>
+        <Text style={styles.title}>{APP_NAME}</Text>
         <Text style={styles.subtitle}>Your Feedback ⭐</Text>
         <ScrollView style={{ width: '100%' }} contentContainerStyle={{ paddingBottom: 40 }}>
           <View style={styles.card}>
@@ -914,7 +1002,7 @@ export default function App() {
     return (
       <View style={styles.container}>
         <FallingCards />
-        <Text style={styles.title}>Poker Princes</Text>
+        <Text style={styles.title}>{APP_NAME}</Text>
         <Text style={styles.subtitle}>💬 Feedbacks</Text>
         {feedbacks.length > 0 && (
           <View style={styles.selectionToolbar}>
@@ -954,7 +1042,7 @@ export default function App() {
     return (
       <View style={styles.container}>
         <FallingCards />
-        <Text style={styles.title}>Poker Princes</Text>
+        <Text style={styles.title}>{APP_NAME}</Text>
         <Text style={styles.subtitle}>Game History 📜</Text>
         {isAdmin && pastGames.length > 0 && (
           <View style={styles.selectionToolbar}>
@@ -1018,7 +1106,7 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0f172a', alignItems: 'center', paddingTop: 60, padding: 24 },
+  container: { flex: 1, backgroundColor: '#0f172a', alignItems: 'center', paddingTop: 60, padding: 24, ...(Platform.OS === 'web' ? { maxWidth: 480, marginHorizontal: 'auto', width: '100%' } : {}) },
   fallingCard: { position: 'absolute', top: 0, opacity: 0.6, zIndex: 0, width: 36, height: 52, backgroundColor: 'white', borderRadius: 6, justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 4 },
   title: { color: '#fde68a', fontSize: 32, fontWeight: '700', marginBottom: 4, zIndex: 1 },
   subtitle: { color: '#cbd5e1', fontSize: 16, marginBottom: 16, textAlign: 'center', zIndex: 1 },
@@ -1099,6 +1187,17 @@ const styles = StyleSheet.create({
   ignoreBtn: { flex: 1, backgroundColor: '#475569', paddingVertical: 10, borderRadius: 8, alignItems: 'center' },
   feedbackBtnText: { color: 'white', fontWeight: '700', fontSize: 13 },
   feedbackSection: { color: '#94a3b8', fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8, marginTop: 16, zIndex: 1 },
+  editGameBtn: { marginTop: 12, backgroundColor: '#0891b2', paddingVertical: 14, borderRadius: 10, alignItems: 'center' },
+  royalRow: { flexDirection: 'row', justifyContent: 'center', marginBottom: 14, marginTop: 4, zIndex: 1 },
+  royalCard: { width: 46, height: 64, backgroundColor: 'white', borderRadius: 6, marginHorizontal: -3, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#cbd5e1', shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 3, elevation: 3 },
+  royalRank: { color: '#0f172a', fontSize: 18, fontWeight: '800' },
+  royalSuit: { color: '#0f172a', fontSize: 22 },
+  nameList: { maxHeight: 220, marginTop: 8, marginBottom: 8 },
+  nameListItem: { backgroundColor: '#334155', paddingVertical: 13, paddingHorizontal: 16, borderRadius: 10, marginBottom: 6 },
+  nameListText: { color: '#f8fafc', fontSize: 16, fontWeight: '600' },
+  namePickerGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 8, gap: 12 },
+  namePickerItem: { alignItems: 'center', width: '30%' },
+  namePickerLabel: { color: '#fde68a', fontSize: 13, fontWeight: '700', marginTop: 6, textAlign: 'center' },
   cardSelected: { borderWidth: 2, borderColor: '#ef4444' },
   checkboxIcon: { color: '#ef4444', fontSize: 18, fontWeight: '700', marginBottom: 4 },
   selectionToolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: 8, gap: 8, direction: 'ltr', zIndex: 1 },

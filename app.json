@@ -1,9 +1,9 @@
 {
   "expo": {
     "_note": "this is version1.1",
-    "name": "poker-princes",
+    "name": "Ram's Texas Table",
     "slug": "poker-princes",
-    "version": "1.0.0",
+    "version": "3.0.0",
     "scheme": "pokerprinces",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
