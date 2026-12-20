@@ -46,7 +46,7 @@ const SEED_MEMBERS = ['Bentzi', 'Boaz', 'Dani', 'Igal', 'Oren', 'Rami'];
 const ADMINS = ['Rami', 'Oren'];
 const SUITS = ['♠', '♥', '♦', '♣'];
 
-const ANDROID_APK_URL = 'https://YOUR_APK_LINK_HERE'; // TODO: replace with actual APK download URL after build
+const ANDROID_APK_URL = 'https://drive.google.com/drive/folders/1HTLLHrVBdsaeZOYxfiS0x96c-dVUvZhp';
 const IOS_WEB_URL = 'https://poker-princes.web.app';
 
 const APP_LINKS_CONFIRM = `👆 Please confirm your attendance:\n🤖 Android: ${ANDROID_APK_URL}\n🍎 iPhone: ${IOS_WEB_URL}`;
